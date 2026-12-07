@@ -2,17 +2,11 @@ import React, { useEffect, useMemo, useState } from 'react'
 import { Search, SlidersHorizontal, ShoppingBag, Menu, X, Star, MessageCircle, ShieldCheck, Smartphone, Heart, LogIn, LayoutDashboard, Plus, Trash2, Pencil, LogOut, Tag, ChevronDown } from 'lucide-react'
 import { supabase, whatsappNumber } from './supabase'
 
-const demoProducts = [
-  { id:'demo-1', name:'iPhone 13', brand:'Apple', storage:'128 جيجا', condition:'مستعمل', grade:'ممتاز', price:18500, old_price:19900, description:'حالة ممتازة - مثال تجريبي قابل للتعديل', image:'https://images.unsplash.com/photo-1632633173522-3c6f7b3a9d3b?auto=format&fit=crop&w=900&q=85', is_offer:true, quantity:1, active:true },
-  { id:'demo-2', name:'Samsung Galaxy A54', brand:'Samsung', storage:'256 جيجا', condition:'كسر زيرو', grade:'ممتاز', price:11200, old_price:null, description:'مثال تجريبي - أضف بيانات جهازك من لوحة الإدارة', image:'https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?auto=format&fit=crop&w=900&q=85', is_offer:false, quantity:1, active:true },
-  { id:'demo-3', name:'iPhone 12', brand:'Apple', storage:'128 جيجا', condition:'مستعمل', grade:'جيد جدًا', price:13900, old_price:14900, description:'مثال تجريبي قابل للتعديل', image:'https://images.unsplash.com/photo-1592750475338-74b7b21085ab?auto=format&fit=crop&w=900&q=85', is_offer:true, quantity:1, active:true }
-]
-
 const money = n => `${Number(n || 0).toLocaleString('ar-EG')} جنيه`
 const emptyForm = { name:'', brand:'Apple', storage:'128 جيجا', condition:'مستعمل', grade:'ممتاز', price:'', old_price:'', description:'', image:'', is_offer:false, quantity:1, active:true }
 
 export default function App() {
-  const [products,setProducts] = useState(demoProducts)
+  const [products,setProducts] = useState([])
   const [loading,setLoading] = useState(false)
   const [query,setQuery] = useState('')
   const [brand,setBrand] = useState('الكل')

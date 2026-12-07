@@ -77,6 +77,19 @@ export default function App() {
     setAuthMessage(error ? error.message : 'تم تسجيل الدخول.')
   }
 
+  async function loginWithGoogle() {
+    setAuthMessage('')
+    if (!supabase) {
+      setAuthMessage('اربط Supabase أولًا من إعدادات Vercel.')
+      return
+    }
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: window.location.origin }
+    })
+    if (error) setAuthMessage('تعذر بدء تسجيل الدخول بجوجل: ' + error.message)
+  }
+
   async function logout() { await supabase?.auth.signOut(); setShowAdmin(false) }
 
   async function saveProduct(e) {
@@ -135,7 +148,7 @@ export default function App() {
     </main>
     <footer><a className="brandmark" href="#"><span className="brand-circle">AS</span><span><b>أنس ستور</b><small>ANAS STORE</small></span></a><p>© {new Date().getFullYear()} أنس ستور. جميع الحقوق محفوظة.</p><span>الكحلي • الذهبي • الثقة</span></footer>
 
-    {showLogin&&<div className="modal-backdrop" onClick={()=>setShowLogin(false)}><div className="modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setShowLogin(false)}><X/></button><span className="eyebrow">منطقة الإدارة</span><h2>تسجيل دخول الإدارة</h2><form onSubmit={login}><input type="email" required placeholder="البريد الإلكتروني" value={email} onChange={e=>setEmail(e.target.value)}/><input type="password" required placeholder="كلمة المرور" value={password} onChange={e=>setPassword(e.target.value)}/><button className="gold-btn" type="submit">تسجيل الدخول</button></form>{authMessage&&<p className="form-message">{authMessage}</p>}</div></div>}
+    {showLogin&&<div className="modal-backdrop" onClick={()=>setShowLogin(false)}><div className="modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setShowLogin(false)}><X/></button><span className="eyebrow">منطقة الإدارة</span><h2>تسجيل دخول الإدارة</h2><form onSubmit={login}><input type="email" required placeholder="البريد الإلكتروني" value={email} onChange={e=>setEmail(e.target.value)}/><input type="password" required placeholder="كلمة المرور" value={password} onChange={e=>setPassword(e.target.value)}/><button className="gold-btn" type="submit">تسجيل الدخول</button></form><button type="button" className="google-login-btn" onClick={loginWithGoogle}><span className="google-g">G</span> تسجيل الدخول باستخدام Google</button>{authMessage&&<p className="form-message">{authMessage}</p>}</div></div>}
 
     {isAdmin&&<button className="admin-fab" onClick={()=>setShowAdmin(!showAdmin)}><LayoutDashboard size={18}/> لوحة الإدارة</button>}
     {showAdmin&&isAdmin&&<div className="admin-panel"><div className="admin-head"><h2>إدارة المنتجات</h2><button onClick={()=>setShowAdmin(false)}><X/></button></div><form onSubmit={saveProduct} className="admin-form"><h3>{editing?'تعديل منتج':'إضافة منتج جديد'}</h3><input required placeholder="اسم الجهاز" value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/><div className="two-col"><select value={form.brand} onChange={e=>setForm({...form,brand:e.target.value})}><option>Apple</option><option>Samsung</option><option>Xiaomi</option><option>OPPO</option><option>Realme</option><option>Huawei</option></select><input placeholder="المساحة" value={form.storage} onChange={e=>setForm({...form,storage:e.target.value})}/></div><div className="two-col"><select value={form.condition} onChange={e=>setForm({...form,condition:e.target.value})}><option>مستعمل</option><option>كسر زيرو</option></select><select value={form.grade} onChange={e=>setForm({...form,grade:e.target.value})}><option>ممتاز</option><option>جيد جدًا</option><option>جيد</option></select></div><div className="two-col"><input required type="number" placeholder="السعر" value={form.price} onChange={e=>setForm({...form,price:e.target.value})}/><input type="number" placeholder="السعر قبل الخصم (اختياري)" value={form.old_price} onChange={e=>setForm({...form,old_price:e.target.value})}/></div><input placeholder="رابط صورة الجهاز" value={form.image} onChange={e=>setForm({...form,image:e.target.value})}/><input type="number" min="0" placeholder="الكمية" value={form.quantity} onChange={e=>setForm({...form,quantity:e.target.value})}/><textarea placeholder="وصف ومواصفات الجهاز" value={form.description} onChange={e=>setForm({...form,description:e.target.value})}/><label className="check"><input type="checkbox" checked={form.is_offer} onChange={e=>setForm({...form,is_offer:e.target.checked})}/> أضف إلى أحدث العروض</label><button className="gold-btn" type="submit"><Plus size={17}/> حفظ المنتج</button>{editing&&<button type="button" className="cancel-btn" onClick={()=>{setEditing(null);setForm(emptyForm)}}>إلغاء التعديل</button>}</form><button className="logout-btn" onClick={logout}><LogOut size={16}/> تسجيل الخروج</button></div>}

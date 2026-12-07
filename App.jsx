@@ -25,6 +25,13 @@ export default function App() {
   const [editing,setEditing] = useState(null)
   const [notice,setNotice] = useState('')
   const [mobileMenu,setMobileMenu] = useState(false)
+  const [page,setPage] = useState(window.location.hash === '#mobiles' ? 'mobiles' : 'home')
+
+  useEffect(() => {
+    const syncPage = () => setPage(window.location.hash === '#mobiles' ? 'mobiles' : 'home')
+    window.addEventListener('hashchange', syncPage)
+    return () => window.removeEventListener('hashchange', syncPage)
+  }, [])
 
   useEffect(() => {
     if (!supabase) return
@@ -120,31 +127,34 @@ export default function App() {
       <button className="icon-btn mobile-toggle" onClick={()=>setMobileMenu(!mobileMenu)} aria-label="القائمة">{mobileMenu?<X/>:<Menu/>}</button>
       <a className="brandmark" href="#"><span className="brand-circle">AS</span><span><b>أنس ستور</b><small>ANAS STORE</small></span></a>
       <nav className={mobileMenu?'nav open':'nav'}>
-        <a href="#home" onClick={()=>setMobileMenu(false)}>الرئيسية</a><a href="#products" onClick={()=>setMobileMenu(false)}>الموبايلات</a><a href="#offers" onClick={()=>{setOffersOnly(true);setMobileMenu(false)}}>أحدث العروض</a>
+        <a href="#home" onClick={()=>setMobileMenu(false)}>الرئيسية</a><a href="#mobiles" onClick={()=>{setOffersOnly(false);setMobileMenu(false)}}>الموبايلات</a><a href="#mobiles" onClick={()=>{setOffersOnly(true);setMobileMenu(false)}}>أحدث العروض</a>
       </nav>
-      <div className="header-actions"><button className="outline-btn" onClick={()=>setShowLogin(true)}><LogIn size={17}/> دخول الإدارة</button><a className="bag-btn" href="#products"><ShoppingBag size={18}/><span>تصفح الأجهزة</span></a></div>
+      <div className="header-actions"><button className="outline-btn" onClick={()=>setShowLogin(true)}><LogIn size={17}/> دخول الإدارة</button><a className="bag-btn" href="#mobiles"><ShoppingBag size={18}/><span>تصفح الأجهزة</span></a></div>
     </header>
 
     <main>
+      {page === 'home' && <>
       <section className="hero" id="home">
-        <div className="hero-copy"><span className="eyebrow"><span className="gold-dot"/> اختيارك المضمون يبدأ من هنا</span><h1>موبايلك الجديد<br/><em>بسعر يستاهل</em></h1><p>اكتشف مجموعة مختارة من الموبايلات المستعملة وكسر الزيرو، وشوف أحدث العروض المتاحة من أنس ستور.</p><div className="hero-actions"><a className="gold-btn" href="#products">اكتشف الأجهزة <span>←</span></a><a className="text-link" href="#offers">شاهد أحدث العروض</a></div><div className="trust-row"><span><ShieldCheck size={17}/> تفاصيل واضحة</span><span><MessageCircle size={17}/> تأكيد الطلب على واتساب</span></div></div>
+        <div className="hero-copy"><span className="eyebrow"><span className="gold-dot"/> اختيارك المضمون يبدأ من هنا</span><h1>موبايلك الجديد<br/><em>بسعر يستاهل</em></h1><p>اكتشف مجموعة مختارة من الموبايلات المستعملة وكسر الزيرو، وشوف أحدث العروض المتاحة من أنس ستور.</p><div className="hero-actions"><a className="gold-btn" href="#mobiles">اكتشف الأجهزة <span>←</span></a><a className="text-link" href="#offers">شاهد أحدث العروض</a></div><div className="trust-row"><span><ShieldCheck size={17}/> تفاصيل واضحة</span><span><MessageCircle size={17}/> تأكيد الطلب على واتساب</span></div></div>
         <div className="hero-art"><div className="halo"/><div className="hero-phone"><div className="phone-camera"/><div className="phone-screen"><span>AS</span><small>ANAS STORE</small></div></div><div className="float-card"><Tag size={17}/><span>عروض مميزة</span></div><div className="hero-caption">QUALITY • VALUE • TRUST</div></div>
       </section>
 
       <section className="benefits"><div><ShieldCheck/><span><b>اختيارات واضحة</b><small>شوف حالة كل جهاز</small></span></div><div><Smartphone/><span><b>أجهزة متنوعة</b><small>ماركات ومساحات مختلفة</small></span></div><div><MessageCircle/><span><b>تواصل مباشر</b><small>اتفق على التفاصيل عبر واتساب</small></span></div></section>
 
-      <section className="section" id="offers"><div className="section-head"><div><span className="eyebrow">مختارة من أجلك</span><h2>أحدث <em>العروض</em></h2></div><button className="view-all" onClick={()=>{setOffersOnly(!offersOnly);document.getElementById('products')?.scrollIntoView({behavior:'smooth'})}}>{offersOnly?'عرض كل الأجهزة':'كل الأجهزة'} ←</button></div>
+      <section className="section" id="offers"><div className="section-head"><div><span className="eyebrow">مختارة من أجلك</span><h2>أحدث <em>العروض</em></h2></div><a className="view-all" href="#mobiles" onClick={()=>setOffersOnly(false)}>كل الأجهزة ←</a></div>
         <div className="offer-strip">{products.filter(p=>p.is_offer).slice(0,3).map(p=><div className="offer-mini" key={p.id}><span className="offer-tag">عرض خاص</span><b>{p.name}</b><span>{money(p.price)}</span></div>)}{products.every(p=>!p.is_offer)&&<p>العروض الجديدة هتظهر هنا لما المالك يضيف أجهزة لقسم العروض.</p>}</div>
       </section>
 
-      <section className="section products-section" id="products"><div className="section-head"><div><span className="eyebrow">اختار جهازك</span><h2>الموبايلات <em>المتاحة</em></h2></div><span className="count">{filtered.length} جهاز</span></div>
+      </>}
+
+      {page === 'mobiles' && <section className="section products-section mobiles-page" id="products"><div className="section-head"><div><span className="eyebrow">صفحة الأجهزة</span><h2>كل <em>الموبايلات</em></h2></div><span className="count">{filtered.length} جهاز</span></div><a className="text-link mobiles-back" href="#home">← العودة للرئيسية</a>
         <div className="filters"><label className="searchbox"><Search size={19}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="ابحث عن اسم الجهاز أو الماركة..."/></label><label className="filter-select"><SlidersHorizontal size={17}/><select value={brand} onChange={e=>setBrand(e.target.value)}><option>الكل</option><option>Apple</option><option>Samsung</option><option>Xiaomi</option><option>OPPO</option><option>Realme</option><option>Huawei</option></select></label><label className="filter-select"><select value={condition} onChange={e=>setCondition(e.target.value)}><option>الكل</option><option>مستعمل</option><option>كسر زيرو</option></select></label><input className="price-input" type="number" placeholder="أقل سعر" value={minPrice} onChange={e=>setMinPrice(e.target.value)}/><input className="price-input" type="number" placeholder="أعلى سعر" value={maxPrice} onChange={e=>setMaxPrice(e.target.value)}/><button className={offersOnly?'filter-active':'filter-chip'} onClick={()=>setOffersOnly(!offersOnly)}><Tag size={15}/> العروض فقط</button></div>
         {loading&&<p className="empty">جاري تحميل المنتجات...</p>}
         <div className="product-grid">{filtered.map(p=><article className="product-card" key={p.id}><div className="product-image">{p.image?<img src={p.image} alt={p.name}/>:<div className="no-image"><Smartphone size={48}/></div>}{p.is_offer&&<span className="sale-badge">عرض</span>}{p.quantity<=0&&<span className="sold-badge">تم البيع</span>}</div><div className="product-info"><div className="product-meta"><span>{p.brand}</span><span>{p.condition}</span></div><h3>{p.name}</h3><p>{p.storage} • {p.grade}</p><div className="price-row"><b>{money(p.price)}</b>{p.old_price&&<del>{money(p.old_price)}</del>}</div><button className="buy-btn" disabled={p.quantity<=0} onClick={()=>orderOnWhatsApp(p)}><MessageCircle size={17}/>{p.quantity<=0?'غير متاح حاليًا':'استفسر واطلب على واتساب'}</button>{isAdmin&&<div className="admin-product-actions"><button onClick={()=>startEdit(p)}><Pencil size={15}/> تعديل</button><button onClick={()=>deleteProduct(p.id)}><Trash2 size={15}/> إخفاء</button></div>}</div></article>)}</div>
         {!loading&&filtered.length===0&&<div className="empty">مفيش أجهزة مطابقة للبحث حاليًا.</div>}
-      </section>
+      </section>}
 
-      <section className="contact-band"><div><span className="eyebrow">محتاج تسأل عن جهاز؟</span><h2>إحنا معاك خطوة بخطوة</h2><p>اسأل عن حالة الجهاز والتوفر وطريقة الدفع والتوصيل مباشرة على واتساب.</p></div><a className="gold-btn" href={whatsappNumber?`https://wa.me/${whatsappNumber}`:'#'} target="_blank" rel="noreferrer"><MessageCircle size={18}/> تواصل مع أنس ستور</a></section>
+      {page === 'home' && <section className="contact-band"><div><span className="eyebrow">محتاج تسأل عن جهاز؟</span><h2>إحنا معاك خطوة بخطوة</h2><p>اسأل عن حالة الجهاز والتوفر وطريقة الدفع والتوصيل مباشرة على واتساب.</p></div><a className="gold-btn" href={whatsappNumber?`https://wa.me/${whatsappNumber}`:'#'} target="_blank" rel="noreferrer"><MessageCircle size={18}/> تواصل مع أنس ستور</a></section>}
     </main>
     <footer><a className="brandmark" href="#"><span className="brand-circle">AS</span><span><b>أنس ستور</b><small>ANAS STORE</small></span></a><p>© {new Date().getFullYear()} أنس ستور. جميع الحقوق محفوظة.</p><span>الكحلي • الذهبي • الثقة</span></footer>
 

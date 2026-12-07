@@ -40,3 +40,8 @@
   .benefits, .contact-band { max-width: 1440px; }
   .hero { padding-inline: max(11vw, 120px); }
 }
+
+
+.google-login-btn{width:100%;min-height:48px;margin-top:12px;border:1px solid #d7dce5;border-radius:12px;background:#fff;color:#172033;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:700;cursor:pointer;transition:background .2s,border-color .2s}
+.google-login-btn:hover{background:#f7f8fa;border-color:#b9c1ce}
+.google-g{font-family:Arial,sans-serif;font-size:21px;font-weight:800;color:#4285f4}

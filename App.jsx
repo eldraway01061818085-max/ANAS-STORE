@@ -24,6 +24,7 @@ export default function App() {
   const [form,setForm] = useState(emptyForm)
   const [editing,setEditing] = useState(null)
   const [notice,setNotice] = useState('')
+  const [uploadingImage,setUploadingImage] = useState(false)
   const [mobileMenu,setMobileMenu] = useState(false)
   const [page,setPage] = useState(window.location.hash === '#mobiles' ? 'mobiles' : 'home')
 
@@ -99,6 +100,32 @@ export default function App() {
 
   async function logout() { await supabase?.auth.signOut(); setShowAdmin(false) }
 
+  async function uploadProductImage(file) {
+    if (!file) return
+    if (!file.type.startsWith('image/')) { setNotice('اختار ملف صورة فقط.'); return }
+    if (file.size > 5 * 1024 * 1024) { setNotice('حجم الصورة أكبر من 5 ميجابايت. اختار صورة أصغر.'); return }
+    const cloudName = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME
+    const uploadPreset = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET
+    if (!cloudName || !uploadPreset) { setNotice('إعدادات رفع الصور غير مكتملة.'); return }
+    setUploadingImage(true)
+    setNotice('جاري رفع الصورة...')
+    try {
+      const body = new FormData()
+      body.append('file', file)
+      body.append('upload_preset', uploadPreset)
+      body.append('folder', 'anas-store/products')
+      const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, { method:'POST', body })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result?.error?.message || 'تعذر رفع الصورة.')
+      setForm(current => ({...current,image:result.secure_url}))
+      setNotice('تم رفع الصورة بنجاح.')
+    } catch (error) {
+      setNotice('فشل رفع الصورة: ' + (error.message || 'حاول مرة أخرى.'))
+    } finally {
+      setUploadingImage(false)
+    }
+  }
+
   async function saveProduct(e) {
     e.preventDefault()
     if (!supabase || !isAdmin) { setNotice('لوحة الإدارة تحتاج ربط Supabase وتعيين حساب المالك.'); return }
@@ -161,7 +188,7 @@ export default function App() {
     {showLogin&&<div className="modal-backdrop" onClick={()=>setShowLogin(false)}><div className="modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setShowLogin(false)}><X/></button><span className="eyebrow">منطقة الإدارة</span><h2>تسجيل دخول الإدارة</h2><form onSubmit={login}><input type="email" required placeholder="البريد الإلكتروني" value={email} onChange={e=>setEmail(e.target.value)}/><input type="password" required placeholder="كلمة المرور" value={password} onChange={e=>setPassword(e.target.value)}/><button className="gold-btn" type="submit">تسجيل الدخول</button></form><button type="button" className="google-login-btn" onClick={loginWithGoogle}><span className="google-g">G</span> تسجيل الدخول باستخدام Google</button>{authMessage&&<p className="form-message">{authMessage}</p>}</div></div>}
 
     {isAdmin&&<button className="admin-fab" onClick={()=>setShowAdmin(!showAdmin)}><LayoutDashboard size={18}/> لوحة الإدارة</button>}
-    {showAdmin&&isAdmin&&<div className="admin-panel"><div className="admin-head"><h2>إدارة المنتجات</h2><button onClick={()=>setShowAdmin(false)}><X/></button></div><form onSubmit={saveProduct} className="admin-form"><h3>{editing?'تعديل منتج':'إضافة منتج جديد'}</h3><input required placeholder="اسم الجهاز" value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/><div className="two-col"><select value={form.brand} onChange={e=>setForm({...form,brand:e.target.value})}><option>Apple</option><option>Samsung</option><option>Xiaomi</option><option>OPPO</option><option>Realme</option><option>Huawei</option></select><input placeholder="المساحة" value={form.storage} onChange={e=>setForm({...form,storage:e.target.value})}/></div><div className="two-col"><select value={form.condition} onChange={e=>setForm({...form,condition:e.target.value})}><option>مستعمل</option><option>كسر زيرو</option></select><select value={form.grade} onChange={e=>setForm({...form,grade:e.target.value})}><option>ممتاز</option><option>جيد جدًا</option><option>جيد</option></select></div><div className="two-col"><input required type="number" placeholder="السعر" value={form.price} onChange={e=>setForm({...form,price:e.target.value})}/><input type="number" placeholder="السعر قبل الخصم (اختياري)" value={form.old_price} onChange={e=>setForm({...form,old_price:e.target.value})}/></div><input placeholder="رابط صورة الجهاز" value={form.image} onChange={e=>setForm({...form,image:e.target.value})}/><input type="number" min="0" placeholder="الكمية" value={form.quantity} onChange={e=>setForm({...form,quantity:e.target.value})}/><textarea placeholder="وصف ومواصفات الجهاز" value={form.description} onChange={e=>setForm({...form,description:e.target.value})}/><label className="check"><input type="checkbox" checked={form.is_offer} onChange={e=>setForm({...form,is_offer:e.target.checked})}/> أضف إلى أحدث العروض</label><button className="gold-btn" type="submit"><Plus size={17}/> حفظ المنتج</button>{editing&&<button type="button" className="cancel-btn" onClick={()=>{setEditing(null);setForm(emptyForm)}}>إلغاء التعديل</button>}</form><button className="logout-btn" onClick={logout}><LogOut size={16}/> تسجيل الخروج</button></div>}
+    {showAdmin&&isAdmin&&<div className="admin-panel"><div className="admin-head"><h2>إدارة المنتجات</h2><button onClick={()=>setShowAdmin(false)}><X/></button></div><form onSubmit={saveProduct} className="admin-form"><h3>{editing?'تعديل منتج':'إضافة منتج جديد'}</h3><input required placeholder="اسم الجهاز" value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/><div className="two-col"><select value={form.brand} onChange={e=>setForm({...form,brand:e.target.value})}><option>Apple</option><option>Samsung</option><option>Xiaomi</option><option>OPPO</option><option>Realme</option><option>Huawei</option></select><input placeholder="المساحة" value={form.storage} onChange={e=>setForm({...form,storage:e.target.value})}/></div><div className="two-col"><select value={form.condition} onChange={e=>setForm({...form,condition:e.target.value})}><option>مستعمل</option><option>كسر زيرو</option></select><select value={form.grade} onChange={e=>setForm({...form,grade:e.target.value})}><option>ممتاز</option><option>جيد جدًا</option><option>جيد</option></select></div><div className="two-col"><input required type="number" placeholder="السعر" value={form.price} onChange={e=>setForm({...form,price:e.target.value})}/><input type="number" placeholder="السعر قبل الخصم (اختياري)" value={form.old_price} onChange={e=>setForm({...form,old_price:e.target.value})}/></div><label className="image-upload-field"><span>صورة المنتج من الهاتف</span><input type="file" accept="image/*" disabled={uploadingImage} onChange={e=>{const file=e.target.files?.[0]; if(file) uploadProductImage(file); e.target.value=''}}/>{uploadingImage&&<small>جاري رفع الصورة...</small>}{form.image&&<div className="image-preview"><img src={form.image} alt="معاينة صورة المنتج"/><button type="button" className="cancel-btn" onClick={()=>setForm({...form,image:''})}>إزالة الصورة</button></div>}</label><input type="number" min="0" placeholder="الكمية" value={form.quantity} onChange={e=>setForm({...form,quantity:e.target.value})}/><textarea placeholder="وصف ومواصفات الجهاز" value={form.description} onChange={e=>setForm({...form,description:e.target.value})}/><label className="check"><input type="checkbox" checked={form.is_offer} onChange={e=>setForm({...form,is_offer:e.target.checked})}/> أضف إلى أحدث العروض</label><button className="gold-btn" type="submit"><Plus size={17}/> حفظ المنتج</button>{editing&&<button type="button" className="cancel-btn" onClick={()=>{setEditing(null);setForm(emptyForm)}}>إلغاء التعديل</button>}</form><button className="logout-btn" onClick={logout}><LogOut size={16}/> تسجيل الخروج</button></div>}
     {notice&&<button className="toast" onClick={()=>setNotice('')}>{notice} <X size={15}/></button>}
   </div>
 }

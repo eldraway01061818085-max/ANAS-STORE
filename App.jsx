@@ -210,6 +210,15 @@ export default function App() {
     setNotice('تم تحديث حالة الطلب.')
   }
 
+  async function deleteHistoricalOrder(id) {
+    if (!supabase || !isAdmin || !confirm('هل أنت متأكد من حذف هذا الطلب نهائيًا من السجلات السابقة؟ لا يمكن التراجع عن الحذف.')) return
+    const {error} = await supabase.from('orders').delete().eq('id',id)
+    if (error) { setNotice('تعذر حذف الطلب: '+error.message); return }
+    setAdminOrders(list=>list.filter(order=>order.id!==id))
+    setOrders(list=>list.filter(order=>order.id!==id))
+    setNotice('تم حذف الطلب من السجلات السابقة.')
+  }
+
   function startEdit(p) { setEditing(p.id); setForm({...p,old_price:p.old_price ?? ''}); window.scrollTo({top:0,behavior:'smooth'}) }
 
   return <div className="app">
@@ -297,7 +306,7 @@ export default function App() {
               <p><b>العميل:</b> {order.customer_name} · {order.customer_phone||'بدون رقم هاتف'}</p>
               {(order.items||[]).map((item,i)=><div className="order-item" key={i}><span>{item.name} · {item.storage} · {item.condition}</span><b>{money(item.price)}</b></div>)}
               <div className="order-total">الإجمالي: {money(order.total)}</div>
-              <span className="order-status">{order.status}</span>
+              <div className="history-order-actions"><span className="order-status">{order.status}</span><button type="button" className="history-delete-btn" onClick={()=>deleteHistoricalOrder(order.id)}><Trash2 size={15}/> حذف هذا الطلب</button></div>
             </article>)}
           </div>
           <button className="logout-btn" onClick={logout}><LogOut size={16}/> تسجيل الخروج</button>

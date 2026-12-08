@@ -107,3 +107,6 @@
 .history-order-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:16px}
 .history-delete-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid #f0cfca;background:#fff5f4;color:#a33d32;border-radius:9px;padding:9px 13px;font-weight:800;cursor:pointer}
 .history-delete-btn:hover{background:#fde9e6}
+
+.brand-logo{width:54px;height:54px;object-fit:contain;border-radius:50%;display:block;background:#fff;box-shadow:0 0 0 1px #d9bd78}.brand-circle{display:none}
+@media(max-width:800px){.brand-logo{width:42px;height:42px}}

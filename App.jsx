@@ -212,8 +212,8 @@ export default function App() {
 
   async function deleteHistoricalOrder(id) {
     if (!supabase || !isAdmin || !confirm('هل أنت متأكد من حذف هذا الطلب نهائيًا من السجلات السابقة؟ لا يمكن التراجع عن الحذف.')) return
-    const {error} = await supabase.from('orders').delete().eq('id',id)
-    if (error) { setNotice('تعذر حذف الطلب: '+error.message); return }
+    const {data,error} = await supabase.rpc('admin_delete_order',{p_order_id:id})
+    if (error || data !== true) { setNotice('تعذر حذف الطلب: '+(error?.message || 'لم يتم العثور على الطلب أو لا تملك صلاحية الحذف')); return }
     setAdminOrders(list=>list.filter(order=>order.id!==id))
     setOrders(list=>list.filter(order=>order.id!==id))
     setNotice('تم حذف الطلب من السجلات السابقة.')

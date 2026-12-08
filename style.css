@@ -101,3 +101,9 @@
 .admin-inventory-item button{display:inline-flex;align-items:center;gap:6px;border:1px solid #d9dee6;background:#fff;color:#24364d;border-radius:8px;padding:9px 12px;cursor:pointer}
 .admin-inventory-item .danger-btn{background:#fff5f4;border-color:#f0cfca;color:#a33d32}
 @media(max-width:600px){.admin-order-card,.admin-form-page{padding:15px}.admin-order-top{align-items:flex-start;flex-direction:column}.admin-inventory-item{align-items:flex-start;flex-direction:column}.admin-inventory-item>div:last-child{width:100%}.admin-inventory-item button{flex:1;justify-content:center}}
+
+
+/* Individual deletion control for archived orders */
+.history-order-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:16px}
+.history-delete-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid #f0cfca;background:#fff5f4;color:#a33d32;border-radius:9px;padding:9px 13px;font-weight:800;cursor:pointer}
+.history-delete-btn:hover{background:#fde9e6}

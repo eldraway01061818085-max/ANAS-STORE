@@ -157,3 +157,64 @@
 @media(max-width:800px){
   .hero{aspect-ratio:1672 / 941;min-height:0;padding:0}
 }
+
+
+/* ANAS STORE — unified navy and gold theme (white surfaces removed) */
+:root{color-scheme:dark;background:#071426;color:#f1e6c9}
+html,body,#root,.app{background:#071426;color:#f1e6c9}
+body{background:#071426}
+.section{color:#f1e6c9}
+.section-head h2,.contact-band h2,.product-info h3,.modal h2,.admin-head h2,
+.account-page-card h3,.admin-orders-section>h2,.admin-products-section>h2,
+.admin-inventory-title{color:#e3c77f}
+.benefits{background:#10243c;color:#f2e7cf;border:1px solid #b99b5940;box-shadow:0 12px 40px #0005}
+.benefits>div{border-left-color:#b99b5940}
+.benefits small,.count,.product-info>p{color:#c0b18e}
+.float-card{background:#10243c;color:#f1dfb1;border:1px solid #c5a65e}
+.filters .searchbox,.filters .filter-select,.price-input,
+.searchbox input,.filter-select select{background:#10243c;color:#f5e8c8;border-color:#92783f}
+.searchbox input::placeholder,.modal input::placeholder,.admin-form input::placeholder{color:#b8aa8c}
+.filter-select select option{background:#10243c;color:#f5e8c8}
+.filter-chip,.filter-active{background:#172d48;color:#e6ca86;border-color:#a98c4d}
+.filter-active{background:#725a2b;color:#fff0c8}
+.product-card,.account-page-card,.order-card,.admin-order-card,.admin-form-page,
+.admin-panel,.modal{background:#10243c;color:#f1e6c9;border:1px solid #b99b5945;box-shadow:0 12px 35px #0005}
+.product-image{background:#0b1b30}
+.product-meta,.product-meta span{color:#d5b66e}
+.price-row b,.order-total,.order-item b{color:#e5c77f}
+.product-info>p,.order-card>p,.admin-order-top small,.admin-inventory-item small{color:#c1b38f}
+.product-card{border-color:#b99b5945}
+.admin-product-actions button,.admin-inventory-item button,.cancel-btn,.logout-btn{
+ background:#172d48;color:#f0dfb8;border:1px solid #9e8249
+}
+.admin-product-actions button:hover,.admin-inventory-item button:hover,.cancel-btn:hover,.logout-btn:hover{background:#203a59}
+.modal input,.admin-form input,.admin-form select,.admin-form textarea,
+.account-details-form input,.admin-order-top select{
+ background:#0a1a2e;color:#f3e6c8;border:1px solid #9c8048
+}
+.modal input::placeholder,.admin-form input::placeholder{color:#b6a987}
+.modal-close,.admin-head button{color:#e5ca8b}
+.form-message{color:#e5c77f}
+.google-login-btn{background:#172d48;color:#f3e6c8;border-color:#9b8049}
+.google-login-btn:hover{background:#203a59;border-color:#d5b66e}
+.image-upload-field{background:#132943;color:#f0dfb8;border-color:#b99b59}
+.image-upload-field input[type=file]{background:#0a1a2e;color:#f0dfb8;border-color:#9b8049}
+.image-upload-field small{color:#e4c77e}
+.image-preview img{border-color:#9b8049}
+.account-email{background:#0a1a2e;color:#f0dfb8}
+.account-status{color:#d2c19b}
+.order-status,.admin-tabs span{background:#4e4024;color:#f3d995;border-color:#b99b59}
+.admin-inventory-item{background:#10243c;color:#f1e6c9;border-color:#9c80484d}
+.admin-order-top,.admin-order-card>p{color:#eadbb9}
+.history-delete-btn,.admin-inventory-item .danger-btn{background:#482b2b;color:#ffd9d2;border-color:#a65e55}
+.history-delete-btn:hover{background:#603535}
+.empty{color:#d0c09e}
+.toast{background:#d8bd78;color:#102039}
+footer{background:#050f1e;color:#c8b991;border-top:1px solid #b99b5930}
+.offer-mini{border:1px solid #b99b5940}
+.contact-band{border:1px solid #b99b5950}
+.brand-logo{box-shadow:0 0 0 1px #d9bd78}
+@media(max-width:800px){
+ .benefits{background:#10243c}
+ .nav{background:#0a1b31}
+}

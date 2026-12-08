@@ -144,6 +144,16 @@
 }
 
 
-/* Hero banner uses the supplied photo as the full background, without artwork */
-.hero{grid-template-columns:1fr}
-.hero-copy{position:relative;z-index:1;max-width:760px}
+/* Finished promotional artwork fills the entire hero banner */
+.hero{
+  display:block;
+  width:100%;
+  aspect-ratio:1672 / 941;
+  min-height:0;
+  padding:0;
+  background:#07172b url('/file_00000000b52482109ca2b095b8512dd2.png') center / 100% 100% no-repeat;
+}
+.hero-copy{display:none}
+@media(max-width:800px){
+  .hero{aspect-ratio:1672 / 941;min-height:0;padding:0}
+}

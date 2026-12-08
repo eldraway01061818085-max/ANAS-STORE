@@ -18,6 +18,7 @@ export default function App() {
   const [session,setSession] = useState(null)
   const [profile,setProfile] = useState(null)
   const [showLogin,setShowLogin] = useState(false)
+  const [showAccount,setShowAccount] = useState(false)
   const [email,setEmail] = useState('')
   const [password,setPassword] = useState('')
   const [authMessage,setAuthMessage] = useState('')
@@ -156,7 +157,7 @@ export default function App() {
       <nav className={mobileMenu?'nav open':'nav'}>
         <a href="#home" onClick={()=>setMobileMenu(false)}>الرئيسية</a><a href="#mobiles" onClick={()=>{setOffersOnly(false);setMobileMenu(false)}}>الموبايلات</a><a href="#mobiles" onClick={()=>{setOffersOnly(true);setMobileMenu(false)}}>أحدث العروض</a>
       </nav>
-      <div className="header-actions"><button className="outline-btn" onClick={()=>setShowLogin(true)}><LogIn size={17}/> دخول الإدارة</button><a className="bag-btn" href="#mobiles"><ShoppingBag size={18}/><span>تصفح الأجهزة</span></a></div>
+      <div className="header-actions"><button className="outline-btn" onClick={()=>setShowAccount(true)}>حسابي</button><button className="outline-btn" onClick={()=>setShowLogin(true)}><LogIn size={17}/> دخول الإدارة</button><a className="bag-btn" href="#mobiles"><ShoppingBag size={18}/><span>تصفح الأجهزة</span></a></div>
     </header>
 
     <main>
@@ -185,6 +186,7 @@ export default function App() {
     </main>
     <footer><a className="brandmark" href="#"><span className="brand-circle">AS</span><span><b>أنس ستور</b><small>ANAS STORE</small></span></a><p>© {new Date().getFullYear()} أنس ستور. جميع الحقوق محفوظة.</p><span>الكحلي • الذهبي • الثقة</span></footer>
 
+    {showAccount&&<div className="modal-backdrop" onClick={()=>setShowAccount(false)}><div className="modal account-modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setShowAccount(false)}><X/></button><span className="eyebrow">حسابك في أنس ستور</span><h2>حسابي</h2>{session?.user?<><p className="account-email">{session.user.email || 'حساب Google'}</p><p className="account-status">حالة الدخول: مسجل الدخول</p><p className="account-status">نوع الحساب: {isAdmin?'إدارة المتجر':'عميل'}</p>{!isAdmin&&<p className="form-message">حسابك مسجل، لكن لم يتم منحه صلاحية إدارة المتجر بعد.</p>}<button className="gold-btn" onClick={()=>{setShowAccount(false);if(isAdmin)setShowAdmin(true)}}>{isAdmin?'فتح لوحة الإدارة':'تم'}</button><button className="logout-btn" onClick={async()=>{await logout();setShowAccount(false)}}>تسجيل الخروج</button></>:<><p>أنت مش مسجل الدخول حاليًا.</p><button className="gold-btn" onClick={()=>{setShowAccount(false);setShowLogin(true)}}>تسجيل الدخول</button></>}</div></div>}
     {showLogin&&<div className="modal-backdrop" onClick={()=>setShowLogin(false)}><div className="modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setShowLogin(false)}><X/></button><span className="eyebrow">منطقة الإدارة</span><h2>تسجيل دخول الإدارة</h2><form onSubmit={login}><input type="email" required placeholder="البريد الإلكتروني" value={email} onChange={e=>setEmail(e.target.value)}/><input type="password" required placeholder="كلمة المرور" value={password} onChange={e=>setPassword(e.target.value)}/><button className="gold-btn" type="submit">تسجيل الدخول</button></form><button type="button" className="google-login-btn" onClick={loginWithGoogle}><span className="google-g">G</span> تسجيل الدخول باستخدام Google</button>{authMessage&&<p className="form-message">{authMessage}</p>}</div></div>}
 
     {isAdmin&&<button className="admin-fab" onClick={()=>setShowAdmin(!showAdmin)}><LayoutDashboard size={18}/> لوحة الإدارة</button>}

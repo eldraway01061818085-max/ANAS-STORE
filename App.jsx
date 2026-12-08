@@ -20,6 +20,7 @@ export default function App() {
   const [session,setSession] = useState(null)
   const [profile,setProfile] = useState(null)
   const [showLogin,setShowLogin] = useState(false)
+  const [pendingProduct,setPendingProduct] = useState(null)
   const [accountName,setAccountName] = useState('')
   const [accountPhone,setAccountPhone] = useState('')
   const [orders,setOrders] = useState([])
@@ -59,6 +60,14 @@ export default function App() {
       })
     return () => { alive = false }
   }, [])
+
+  useEffect(() => {
+    if (!session?.user || !pendingProduct) return
+    const product = pendingProduct
+    setPendingProduct(null)
+    setShowLogin(false)
+    orderOnWhatsApp(product)
+  }, [session,pendingProduct])
 
   useEffect(() => {
     if (!supabase || !session?.user) { setProfile(null); return }
@@ -122,7 +131,7 @@ export default function App() {
   async function orderOnWhatsApp(product) {
     const phone = whatsappNumber
     if (!phone) { setNotice('رقم واتساب المتجر غير مضبوط. أضفه في إعدادات النشر.'); return }
-    if (!session?.user) { setNotice('سجّل الدخول أولًا حتى نحفظ طلبك في حسابك.'); setPage('account'); window.location.hash='account'; setShowLogin(true); return }
+    if (!session?.user) { setPendingProduct(product); setAuthMessage('سجّل الدخول أو أنشئ حسابًا لإكمال طلب الجهاز.'); setShowLogin(true); return }
     const customerName = profile?.full_name || session.user.user_metadata?.full_name || session.user.user_metadata?.name || session.user.email || 'عميل أنس ستور'
     const payload = {user_id:session.user.id,customer_name:customerName,customer_phone:profile?.phone || '',items:[{product_id:product.id,name:product.name,brand:product.brand,storage:product.storage,condition:product.condition,price:Number(product.price),quantity:1}],total:Number(product.price)}
     const {error} = await supabase.from('orders').insert(payload)
@@ -245,6 +254,17 @@ export default function App() {
         <div className="offer-strip">{products.filter(p=>p.is_offer).slice(0,3).map(p=><div className="offer-mini" key={p.id}><span className="offer-tag">عرض خاص</span><b>{p.name}</b><span>{money(p.price)}</span></div>)}{products.every(p=>!p.is_offer)&&<p>العروض الجديدة هتظهر هنا لما المالك يضيف أجهزة لقسم العروض.</p>}</div>
       </section>
 
+      <section className="section products-section home-products">
+        <div className="section-head"><div><span className="eyebrow">متاحة للزوار بدون تسجيل</span><h2>الأجهزة <em>المتوفرة</em></h2></div><a className="view-all" href="#mobiles">عرض كل الأجهزة ←</a></div>
+        {loading&&<p className="empty">جاري تحميل الأجهزة...</p>}
+        <div className="product-grid">{products.slice(0,8).map(p=><article className="product-card" key={p.id}>
+          <div className="product-image">{p.image?<img src={p.image} alt={p.name}/>:<div className="no-image"><Smartphone size={48}/></div>}{p.is_offer&&<span className="sale-badge">عرض</span>}{p.quantity<=0&&<span className="sold-badge">تم البيع</span>}</div>
+          <div className="product-info"><div className="product-meta"><span>{p.brand}</span><span>{p.condition}</span></div><h3>{p.name}</h3><p>{p.storage} • {p.grade}</p><div className="price-row"><b>{money(p.price)}</b>{p.old_price&&<del>{money(p.old_price)}</del>}</div>
+            <button className="buy-btn" disabled={p.quantity<=0} onClick={()=>orderOnWhatsApp(p)}><MessageCircle size={17}/>{p.quantity<=0?'غير متاح حاليًا':session?.user?'اطلب على واتساب':'سجّل الدخول واطلب'}</button>
+          </div></article>)}</div>
+        {!loading&&products.length===0&&<div className="empty">لا توجد أجهزة معروضة حاليًا.</div>}
+      </section>
+
       </>}
 
       {page === 'account' && <section className="section account-page">
@@ -323,7 +343,7 @@ export default function App() {
     </main>
     <footer><a className="brandmark" href="#"><img className="brand-logo" src="/IMG-20261208-WA0009.jpg" alt="شعار أنس ستور"/><span><b>أنس ستور</b><small>ANAS STORE</small></span></a><p>© {new Date().getFullYear()} أنس ستور. جميع الحقوق محفوظة.</p><span>الكحلي • الذهبي • الثقة</span></footer>
 
-    {showLogin&&<div className="modal-backdrop" onClick={()=>setShowLogin(false)}><div className="modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setShowLogin(false)}><X/></button><span className="eyebrow">منطقة الإدارة</span><h2>تسجيل دخول الإدارة</h2><form onSubmit={login}><input type="email" required placeholder="البريد الإلكتروني" value={email} onChange={e=>setEmail(e.target.value)}/><input type="password" required placeholder="كلمة المرور" value={password} onChange={e=>setPassword(e.target.value)}/><button className="gold-btn" type="submit">تسجيل الدخول</button></form><button type="button" className="google-login-btn" onClick={loginWithGoogle}><span className="google-g">G</span> تسجيل الدخول باستخدام Google</button>{authMessage&&<p className="form-message">{authMessage}</p>}</div></div>}
+    {showLogin&&<div className="modal-backdrop" onClick={()=>setShowLogin(false)}><div className="modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setShowLogin(false)}><X/></button><span className="eyebrow">حساب أنس ستور</span><h2>{pendingProduct ? "سجّل الدخول لإتمام الطلب" : "تسجيل الدخول"}</h2><p className="form-message">تقدر تتصفح الأجهزة والصور والأسعار من غير حساب. تسجيل الدخول مطلوب قبل إرسال الطلب.</p><form onSubmit={login}><input type="email" required placeholder="البريد الإلكتروني" value={email} onChange={e=>setEmail(e.target.value)}/><input type="password" required placeholder="كلمة المرور" value={password} onChange={e=>setPassword(e.target.value)}/><button className="gold-btn" type="submit">تسجيل الدخول</button></form><button type="button" className="google-login-btn" onClick={loginWithGoogle}><span className="google-g">G</span> تسجيل الدخول باستخدام Google</button>{authMessage&&<p className="form-message">{authMessage}</p>}</div></div>}
 
     {notice&&<button className="toast" onClick={()=>setNotice('')}>{notice} <X size={15}/></button>}
   </div>

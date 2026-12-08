@@ -218,3 +218,17 @@ footer{background:#050f1e;color:#c8b991;border-top:1px solid #b99b5930}
  .benefits{background:#10243c}
  .nav{background:#0a1b31}
 }
+
+
+/* Latest offers with product photos */
+.offer-mini{min-height:112px;padding:12px;justify-content:flex-start;gap:14px;overflow:hidden}
+.offer-mini-image{width:104px;height:104px;flex:0 0 104px;border-radius:9px;background:#eef1f4;overflow:hidden;display:grid;place-items:center}
+.offer-mini-image img{width:100%;height:100%;object-fit:cover;display:block}
+.offer-mini-info{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.offer-mini-info b{font-size:14px;line-height:1.5;color:#fff}
+.offer-mini-price{color:#e4c77e;font-weight:900;font-size:14px}
+@media(max-width:700px){
+  .offer-strip{grid-template-columns:1fr}
+  .offer-mini{min-height:100px}
+  .offer-mini-image{width:88px;height:88px;flex-basis:88px}
+}

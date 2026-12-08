@@ -225,7 +225,7 @@ export default function App() {
     <div className="topline">أنس ستور • موبايلات مستعملة وكسر زيرو • تواصل معنا على واتساب</div>
     <header className="header">
       <button className="icon-btn mobile-toggle" onClick={()=>setMobileMenu(!mobileMenu)} aria-label="القائمة">{mobileMenu?<X/>:<Menu/>}</button>
-      <a className="brandmark" href="#"><span className="brand-circle">AS</span><span><b>أنس ستور</b><small>ANAS STORE</small></span></a>
+      <a className="brandmark" href="#"><img className="brand-logo" src="/anas-store-logo.svg" alt="شعار أنس ستور"/><span><b>أنس ستور</b><small>ANAS STORE</small></span></a>
       <nav className={mobileMenu?'nav open':'nav'}>
         <a href="#home" onClick={()=>setMobileMenu(false)}>الرئيسية</a><a href="#mobiles" onClick={()=>{setOffersOnly(false);setMobileMenu(false)}}>الموبايلات</a><a href="#mobiles" onClick={()=>{setOffersOnly(true);setMobileMenu(false)}}>أحدث العروض</a><a href="#account" onClick={()=>setMobileMenu(false)}>حسابي</a>
       </nav>
@@ -321,7 +321,7 @@ export default function App() {
 
       {page === 'home' && <section className="contact-band"><div><span className="eyebrow">محتاج تسأل عن جهاز؟</span><h2>إحنا معاك خطوة بخطوة</h2><p>اسأل عن حالة الجهاز والتوفر وطريقة الدفع والتوصيل مباشرة على واتساب.</p></div><a className="gold-btn" href={whatsappNumber?`https://wa.me/${whatsappNumber}`:'#'} target="_blank" rel="noreferrer"><MessageCircle size={18}/> تواصل مع أنس ستور</a></section>}
     </main>
-    <footer><a className="brandmark" href="#"><span className="brand-circle">AS</span><span><b>أنس ستور</b><small>ANAS STORE</small></span></a><p>© {new Date().getFullYear()} أنس ستور. جميع الحقوق محفوظة.</p><span>الكحلي • الذهبي • الثقة</span></footer>
+    <footer><a className="brandmark" href="#"><img className="brand-logo" src="/anas-store-logo.svg" alt="شعار أنس ستور"/><span><b>أنس ستور</b><small>ANAS STORE</small></span></a><p>© {new Date().getFullYear()} أنس ستور. جميع الحقوق محفوظة.</p><span>الكحلي • الذهبي • الثقة</span></footer>
 
     {showLogin&&<div className="modal-backdrop" onClick={()=>setShowLogin(false)}><div className="modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setShowLogin(false)}><X/></button><span className="eyebrow">منطقة الإدارة</span><h2>تسجيل دخول الإدارة</h2><form onSubmit={login}><input type="email" required placeholder="البريد الإلكتروني" value={email} onChange={e=>setEmail(e.target.value)}/><input type="password" required placeholder="كلمة المرور" value={password} onChange={e=>setPassword(e.target.value)}/><button className="gold-btn" type="submit">تسجيل الدخول</button></form><button type="button" className="google-login-btn" onClick={loginWithGoogle}><span className="google-g">G</span> تسجيل الدخول باستخدام Google</button>{authMessage&&<p className="form-message">{authMessage}</p>}</div></div>}
 

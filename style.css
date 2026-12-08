@@ -52,3 +52,10 @@
 .image-upload-field small{color:#987638;font-weight:700}
 .image-preview{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .image-preview img{width:90px;height:90px;object-fit:cover;border-radius:8px;border:1px solid #e1e5ea}
+
+
+/* My account entry and account details */
+.account-modal{direction:rtl;text-align:right}
+.account-email{direction:ltr;text-align:right;overflow-wrap:anywhere;padding:12px;background:#f5f6f8;border-radius:9px;color:#172b45}
+.account-status{margin:9px 0;color:#43516a;font-size:14px}
+@media(max-width:800px){.header-actions{gap:6px}.header-actions .outline-btn:first-child{font-size:12px;padding:9px 10px}}

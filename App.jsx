@@ -251,7 +251,7 @@ export default function App() {
       <section className="benefits"><div><ShieldCheck/><span><b>اختيارات واضحة</b><small>شوف حالة كل جهاز</small></span></div><div><Smartphone/><span><b>أجهزة متنوعة</b><small>ماركات ومساحات مختلفة</small></span></div><div><MessageCircle/><span><b>تواصل مباشر</b><small>اتفق على التفاصيل عبر واتساب</small></span></div></section>
 
       <section className="section" id="offers"><div className="section-head"><div><span className="eyebrow">مختارة من أجلك</span><h2>أحدث <em>العروض</em></h2></div><a className="view-all" href="#mobiles" onClick={()=>setOffersOnly(false)}>كل الأجهزة ←</a></div>
-        <div className="offer-strip">{products.filter(p=>p.is_offer).slice(0,3).map(p=><div className="offer-mini" key={p.id}><span className="offer-tag">عرض خاص</span><b>{p.name}</b><span>{money(p.price)}</span></div>)}{products.every(p=>!p.is_offer)&&<p>العروض الجديدة هتظهر هنا لما المالك يضيف أجهزة لقسم العروض.</p>}</div>
+        <div className="offer-strip">{products.filter(p=>p.is_offer).slice(0,3).map(p=><article className="offer-mini" key={p.id}><div className="offer-mini-image">{p.image?<img src={p.image} alt={p.name}/>:<div className="no-image"><Smartphone size={34}/></div>}</div><div className="offer-mini-info"><span className="offer-tag">عرض خاص</span><b>{p.name}</b><span className="offer-mini-price">{money(p.price)}</span></div></article>)}{!products.some(p=>p.is_offer)&&<p>العروض الجديدة هتظهر هنا لما المالك يضيف أجهزة لقسم العروض.</p>}</div>
       </section>
 
       <section className="section products-section home-products">

@@ -32,10 +32,10 @@ export default function App() {
   const [notice,setNotice] = useState('')
   const [uploadingImage,setUploadingImage] = useState(false)
   const [mobileMenu,setMobileMenu] = useState(false)
-  const [page,setPage] = useState(['#mobiles','#account','#admin'].includes(window.location.hash) ? window.location.hash.slice(1) : 'home')
+  const [page,setPage] = useState(['#mobiles','#account','#admin','#admin-history'].includes(window.location.hash) ? window.location.hash.slice(1) : 'home')
 
   useEffect(() => {
-    const syncPage = () => setPage(['#mobiles','#account','#admin'].includes(window.location.hash) ? window.location.hash.slice(1) : 'home')
+    const syncPage = () => setPage(['#mobiles','#account','#admin','#admin-history'].includes(window.location.hash) ? window.location.hash.slice(1) : 'home')
     window.addEventListener('hashchange', syncPage)
     return () => window.removeEventListener('hashchange', syncPage)
   }, [])
@@ -67,9 +67,11 @@ export default function App() {
   }, [session])
 
   const isAdmin = profile?.role === 'owner' || profile?.role === 'admin'
+  const activeAdminOrders = adminOrders.filter(order => !['تم التسليم','ملغي'].includes(order.status))
+  const historicalAdminOrders = adminOrders.filter(order => ['تم التسليم','ملغي'].includes(order.status))
 
   useEffect(() => {
-    if (page !== 'admin' || !isAdmin || !supabase) return
+    if (!['admin','admin-history'].includes(page) || !isAdmin || !supabase) return
     let alive = true
     setAdminLoading(true)
     Promise.all([supabase.from('products').select('*').order('created_at',{ascending:false}),supabase.from('orders').select('*').order('created_at',{ascending:false})]).then(([p,o]) => {
@@ -218,7 +220,7 @@ export default function App() {
       <nav className={mobileMenu?'nav open':'nav'}>
         <a href="#home" onClick={()=>setMobileMenu(false)}>الرئيسية</a><a href="#mobiles" onClick={()=>{setOffersOnly(false);setMobileMenu(false)}}>الموبايلات</a><a href="#mobiles" onClick={()=>{setOffersOnly(true);setMobileMenu(false)}}>أحدث العروض</a><a href="#account" onClick={()=>setMobileMenu(false)}>حسابي</a>
       </nav>
-      <div className="header-actions"><a className="outline-btn" href="#account">حسابي</a>{isAdmin?<a className="outline-btn" href="#admin"><LayoutDashboard size={17}/> لوحة الإدارة</a>:<button className="outline-btn" onClick={()=>setShowLogin(true)}><LogIn size={17}/> دخول الإدارة</button>}<a className="bag-btn" href="#mobiles"><ShoppingBag size={18}/><span>تصفح الأجهزة</span></a></div>
+      <div className="header-actions"><a className="outline-btn" href="#account">حسابي</a>{isAdmin?<><a className="outline-btn" href="#admin"><LayoutDashboard size={17}/> لوحة الإدارة</a><a className="outline-btn" href="#admin-history">سجلات الطلبات السابقة</a></>:<button className="outline-btn" onClick={()=>setShowLogin(true)}><LogIn size={17}/> دخول الإدارة</button>}<a className="bag-btn" href="#mobiles"><ShoppingBag size={18}/><span>تصفح الأجهزة</span></a></div>
     </header>
 
     <main>
@@ -265,9 +267,9 @@ export default function App() {
       {page === 'admin' && <section className="section admin-page">
         {!isAdmin ? <div className="account-page-card"><h2>الدخول للإدارة غير متاح</h2><p>سجّل الدخول بحساب مالك المتجر.</p><button className="gold-btn" onClick={()=>setShowLogin(true)}>تسجيل الدخول</button></div> : <>
           <div className="section-head"><div><span className="eyebrow">إدارة المتجر</span><h2>لوحة الإدارة</h2></div><a className="text-link" href="#home">العودة للمتجر ←</a></div>
-          <div className="admin-tabs"><span>{adminOrders.length} طلب</span><span>{adminProducts.length} منتج</span></div>
+          <div className="admin-tabs"><span>{activeAdminOrders.length} طلب حالي</span><a className="outline-btn" href="#admin-history">سجلات الطلبات السابقة ({historicalAdminOrders.length})</a><span>{adminProducts.length} منتج</span></div>
           <div className="admin-orders-section"><h2>طلبات الموبايلات</h2>
-            {adminLoading?<p className="empty">جاري تحميل البيانات...</p>:adminOrders.length===0?<div className="account-page-card">لا توجد طلبات حتى الآن. الطلب الجديد سيظهر هنا بعد ضغط العميل على زر الطلب عبر واتساب.</div>:adminOrders.map(order=><article className="admin-order-card" key={order.id}>
+            {adminLoading?<p className="empty">جاري تحميل البيانات...</p>:activeAdminOrders.length===0?<div className="account-page-card">لا توجد طلبات حالية. الطلبات التي تم تسليمها أو إلغاؤها موجودة في سجلات الطلبات السابقة.</div>:activeAdminOrders.map(order=><article className="admin-order-card" key={order.id}>
               <div className="admin-order-top"><div><b>طلب #{order.id.slice(0,8).toUpperCase()}</b><small>{new Date(order.created_at).toLocaleString('ar-EG')}</small></div><select value={order.status} onChange={e=>updateOrderStatus(order.id,e.target.value)}><option>قيد المراجعة</option><option>تم التأكيد</option><option>تم الشحن</option><option>تم التسليم</option><option>ملغي</option></select></div>
               <p><b>العميل:</b> {order.customer_name} · {order.customer_phone||'بدون رقم هاتف'}</p>
               {(order.items||[]).map((item,i)=><div className="order-item" key={i}><span>{item.name} · {item.storage} · {item.condition}</span><b>{money(item.price)}</b></div>)}
@@ -284,6 +286,23 @@ export default function App() {
         </>}
       </section>}
 
+
+      {page === 'admin-history' && <section className="section admin-page">
+        {!isAdmin ? <div className="account-page-card"><h2>الدخول للإدارة غير متاح</h2><p>سجّل الدخول بحساب مالك المتجر.</p><button className="gold-btn" onClick={()=>setShowLogin(true)}>تسجيل الدخول</button></div> : <div>
+          <div className="section-head"><div><span className="eyebrow">أرشيف المتجر</span><h2>سجلات الطلبات السابقة</h2></div><a className="text-link" href="#admin">العودة للوحة الإدارة ←</a></div>
+          <div className="admin-tabs"><span>{historicalAdminOrders.length} طلب سابق</span><span>تم التسليم أو الإلغاء</span></div>
+          <div className="admin-orders-section"><h2>الطلبات السابقة</h2>
+            {adminLoading?<p className="empty">جاري تحميل السجلات...</p>:historicalAdminOrders.length===0?<div className="account-page-card">لا توجد طلبات سابقة حتى الآن. الطلبات التي حالتها «تم التسليم» أو «ملغي» ستظهر هنا تلقائيًا.</div>:historicalAdminOrders.map(order=><article className="admin-order-card" key={order.id}>
+              <div className="admin-order-top"><div><b>طلب #{order.id.slice(0,8).toUpperCase()}</b><small>{new Date(order.created_at).toLocaleString('ar-EG')}</small></div><select value={order.status} onChange={e=>updateOrderStatus(order.id,e.target.value)}><option>قيد المراجعة</option><option>تم التأكيد</option><option>تم الشحن</option><option>تم التسليم</option><option>ملغي</option></select></div>
+              <p><b>العميل:</b> {order.customer_name} · {order.customer_phone||'بدون رقم هاتف'}</p>
+              {(order.items||[]).map((item,i)=><div className="order-item" key={i}><span>{item.name} · {item.storage} · {item.condition}</span><b>{money(item.price)}</b></div>)}
+              <div className="order-total">الإجمالي: {money(order.total)}</div>
+              <span className="order-status">{order.status}</span>
+            </article>)}
+          </div>
+          <button className="logout-btn" onClick={logout}><LogOut size={16}/> تسجيل الخروج</button>
+        </div>}
+      </section>}
       {page === 'mobiles' && <section className="section products-section mobiles-page" id="products"><div className="section-head"><div><span className="eyebrow">صفحة الأجهزة</span><h2>كل <em>الموبايلات</em></h2></div><span className="count">{filtered.length} جهاز</span></div><a className="text-link mobiles-back" href="#home">← العودة للرئيسية</a>
         <div className="filters"><label className="searchbox"><Search size={19}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="ابحث عن اسم الجهاز أو الماركة..."/></label><label className="filter-select"><SlidersHorizontal size={17}/><select value={brand} onChange={e=>setBrand(e.target.value)}><option>الكل</option><option>Apple</option><option>Samsung</option><option>Xiaomi</option><option>OPPO</option><option>Realme</option><option>Huawei</option></select></label><label className="filter-select"><select value={condition} onChange={e=>setCondition(e.target.value)}><option>الكل</option><option>مستعمل</option><option>كسر زيرو</option></select></label><input className="price-input" type="number" placeholder="أقل سعر" value={minPrice} onChange={e=>setMinPrice(e.target.value)}/><input className="price-input" type="number" placeholder="أعلى سعر" value={maxPrice} onChange={e=>setMaxPrice(e.target.value)}/><button className={offersOnly?'filter-active':'filter-chip'} onClick={()=>setOffersOnly(!offersOnly)}><Tag size={15}/> العروض فقط</button></div>
         {loading&&<p className="empty">جاري تحميل المنتجات...</p>}

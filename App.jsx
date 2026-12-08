@@ -18,7 +18,10 @@ export default function App() {
   const [session,setSession] = useState(null)
   const [profile,setProfile] = useState(null)
   const [showLogin,setShowLogin] = useState(false)
-  const [showAccount,setShowAccount] = useState(false)
+  const [accountName,setAccountName] = useState('')
+  const [accountPhone,setAccountPhone] = useState('')
+  const [orders,setOrders] = useState([])
+  const [ordersLoading,setOrdersLoading] = useState(false)
   const [email,setEmail] = useState('')
   const [password,setPassword] = useState('')
   const [authMessage,setAuthMessage] = useState('')
@@ -27,10 +30,10 @@ export default function App() {
   const [notice,setNotice] = useState('')
   const [uploadingImage,setUploadingImage] = useState(false)
   const [mobileMenu,setMobileMenu] = useState(false)
-  const [page,setPage] = useState(window.location.hash === '#mobiles' ? 'mobiles' : 'home')
+  const [page,setPage] = useState(['#mobiles','#account'].includes(window.location.hash) ? window.location.hash.slice(1) : 'home')
 
   useEffect(() => {
-    const syncPage = () => setPage(window.location.hash === '#mobiles' ? 'mobiles' : 'home')
+    const syncPage = () => setPage(['#mobiles','#account'].includes(window.location.hash) ? window.location.hash.slice(1) : 'home')
     window.addEventListener('hashchange', syncPage)
     return () => window.removeEventListener('hashchange', syncPage)
   }, [])
@@ -62,6 +65,33 @@ export default function App() {
   }, [session])
 
   const isAdmin = profile?.role === 'owner' || profile?.role === 'admin'
+
+  useEffect(() => {
+    if (!session?.user || !supabase) { setOrders([]); return }
+    setAccountName(profile?.full_name || session.user.user_metadata?.full_name || session.user.user_metadata?.name || '')
+    setAccountPhone(profile?.phone || '')
+    if (page !== 'account') return
+    let alive = true
+    setOrdersLoading(true)
+    supabase.from('orders').select('*').order('created_at',{ascending:false})
+      .then(({data,error}) => {
+        if (!alive) return
+        if (!error && data) setOrders(data)
+        setOrdersLoading(false)
+      })
+    return () => { alive = false }
+  }, [session,page,profile])
+
+  async function saveAccountDetails(e) {
+    e.preventDefault()
+    if (!supabase || !session?.user) return
+    const {data,error} = await supabase.from('profiles')
+      .update({full_name:accountName.trim(),phone:accountPhone.trim()})
+      .eq('id',session.user.id).select().single()
+    if (error) { setNotice('تعذر حفظ البيانات: '+error.message); return }
+    setProfile(data)
+    setNotice('تم حفظ بيانات حسابك.')
+  }
   const filtered = useMemo(() => products.filter(p => {
     const q = query.trim().toLowerCase()
     const matches = !q || [p.name,p.brand,p.storage,p.condition].some(v => String(v||'').toLowerCase().includes(q))
@@ -72,10 +102,15 @@ export default function App() {
       (!offersOnly || p.is_offer)
   }),[products,query,brand,condition,minPrice,maxPrice,offersOnly])
 
-  function orderOnWhatsApp(product) {
+  async function orderOnWhatsApp(product) {
     const phone = whatsappNumber
     if (!phone) { setNotice('رقم واتساب المتجر غير مضبوط. أضفه في إعدادات النشر.'); return }
-    const text = `مرحبًا أنس ستور، أريد الاستفسار/طلب الجهاز التالي:\n${product.name}\nالسعر: ${money(product.price)}\nالحالة: ${product.condition} - ${product.grade}\nمن فضلكم أكدوا التوفر وطريقة الدفع.`
+    if (!session?.user) { setNotice('سجّل الدخول أولًا حتى نحفظ طلبك في حسابك.'); setPage('account'); window.location.hash='account'; setShowLogin(true); return }
+    const customerName = profile?.full_name || session.user.user_metadata?.full_name || session.user.user_metadata?.name || session.user.email || 'عميل أنس ستور'
+    const payload = {user_id:session.user.id,customer_name:customerName,customer_phone:profile?.phone || '',items:[{product_id:product.id,name:product.name,brand:product.brand,storage:product.storage,condition:product.condition,price:Number(product.price),quantity:1}],total:Number(product.price)}
+    const {error} = await supabase.from('orders').insert(payload)
+    if (error) { setNotice('لم نتمكن من حفظ الطلب: '+error.message); return }
+    const text = `مرحبًا أنس ستور، أريد طلب الجهاز التالي:\n${product.name}\nالسعر: ${money(product.price)}\nالحالة: ${product.condition} - ${product.grade}\nالاسم: ${customerName}\nمن فضلكم أكدوا التوفر وطريقة الدفع.`
     window.open(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`,'_blank','noopener,noreferrer')
   }
 
@@ -155,9 +190,9 @@ export default function App() {
       <button className="icon-btn mobile-toggle" onClick={()=>setMobileMenu(!mobileMenu)} aria-label="القائمة">{mobileMenu?<X/>:<Menu/>}</button>
       <a className="brandmark" href="#"><span className="brand-circle">AS</span><span><b>أنس ستور</b><small>ANAS STORE</small></span></a>
       <nav className={mobileMenu?'nav open':'nav'}>
-        <a href="#home" onClick={()=>setMobileMenu(false)}>الرئيسية</a><a href="#mobiles" onClick={()=>{setOffersOnly(false);setMobileMenu(false)}}>الموبايلات</a><a href="#mobiles" onClick={()=>{setOffersOnly(true);setMobileMenu(false)}}>أحدث العروض</a>
+        <a href="#home" onClick={()=>setMobileMenu(false)}>الرئيسية</a><a href="#mobiles" onClick={()=>{setOffersOnly(false);setMobileMenu(false)}}>الموبايلات</a><a href="#mobiles" onClick={()=>{setOffersOnly(true);setMobileMenu(false)}}>أحدث العروض</a><a href="#account" onClick={()=>setMobileMenu(false)}>حسابي</a>
       </nav>
-      <div className="header-actions"><button className="outline-btn" onClick={()=>setShowAccount(true)}>حسابي</button><button className="outline-btn" onClick={()=>setShowLogin(true)}><LogIn size={17}/> دخول الإدارة</button><a className="bag-btn" href="#mobiles"><ShoppingBag size={18}/><span>تصفح الأجهزة</span></a></div>
+      <div className="header-actions"><a className="outline-btn" href="#account">حسابي</a><button className="outline-btn" onClick={()=>setShowLogin(true)}><LogIn size={17}/> دخول الإدارة</button><a className="bag-btn" href="#mobiles"><ShoppingBag size={18}/><span>تصفح الأجهزة</span></a></div>
     </header>
 
     <main>
@@ -175,6 +210,31 @@ export default function App() {
 
       </>}
 
+      {page === 'account' && <section className="section account-page">
+        <div className="section-head"><div><span className="eyebrow">مساحتك الخاصة</span><h2>حسابي</h2></div><a className="text-link" href="#home">العودة للرئيسية ←</a></div>
+        {!session?.user ? <div className="account-page-card"><h3>أهلًا بك في أنس ستور</h3><p>سجّل الدخول لمشاهدة بياناتك وطلباتك.</p><button className="gold-btn" onClick={()=>setShowLogin(true)}>تسجيل الدخول</button></div> : <>
+          <div className="account-page-card">
+            <h3>بيانات الحساب</h3><p className="account-email">{session.user.email}</p>
+            <form className="account-details-form" onSubmit={saveAccountDetails}>
+              <label>الاسم<input value={accountName} onChange={e=>setAccountName(e.target.value)} placeholder="اكتب اسمك" required/></label>
+              <label>رقم الهاتف<input value={accountPhone} onChange={e=>setAccountPhone(e.target.value)} placeholder="رقم الهاتف (اختياري)" inputMode="tel"/></label>
+              <button className="gold-btn" type="submit">حفظ البيانات</button>
+            </form>
+            <p className="account-status">نوع الحساب: {isAdmin?'مالك المتجر':'عميل'}</p>
+            {isAdmin&&<button className="outline-btn" onClick={()=>setShowAdmin(true)}>فتح لوحة الإدارة</button>}
+          </div>
+          <div className="account-orders"><div className="section-head"><h2>طلباتي</h2><span className="count">{orders.length} طلب</span></div>
+            {ordersLoading?<p className="empty">جاري تحميل طلباتك...</p>:orders.length===0?<div className="account-page-card"><p>لسه معندكش طلبات. لما تطلب جهاز هتلاقيه هنا.</p><a className="gold-btn" href="#mobiles">تصفح الموبايلات</a></div>:orders.map(order=><article className="order-card" key={order.id}>
+              <div className="order-card-head"><b>طلب رقم {order.id.slice(0,8).toUpperCase()}</b><span className="order-status">{order.status}</span></div>
+              <p>{new Date(order.created_at).toLocaleString('ar-EG')}</p>
+              {(order.items||[]).map((item,index)=><div className="order-item" key={index}><span>{item.name} · {item.storage}</span><b>{money(item.price)}</b></div>)}
+              <div className="order-total">الإجمالي: {money(order.total)}</div>
+            </article>)}
+          </div>
+          <button className="logout-btn" onClick={logout}><LogOut size={16}/> تسجيل الخروج</button>
+        </>}
+      </section>}
+
       {page === 'mobiles' && <section className="section products-section mobiles-page" id="products"><div className="section-head"><div><span className="eyebrow">صفحة الأجهزة</span><h2>كل <em>الموبايلات</em></h2></div><span className="count">{filtered.length} جهاز</span></div><a className="text-link mobiles-back" href="#home">← العودة للرئيسية</a>
         <div className="filters"><label className="searchbox"><Search size={19}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="ابحث عن اسم الجهاز أو الماركة..."/></label><label className="filter-select"><SlidersHorizontal size={17}/><select value={brand} onChange={e=>setBrand(e.target.value)}><option>الكل</option><option>Apple</option><option>Samsung</option><option>Xiaomi</option><option>OPPO</option><option>Realme</option><option>Huawei</option></select></label><label className="filter-select"><select value={condition} onChange={e=>setCondition(e.target.value)}><option>الكل</option><option>مستعمل</option><option>كسر زيرو</option></select></label><input className="price-input" type="number" placeholder="أقل سعر" value={minPrice} onChange={e=>setMinPrice(e.target.value)}/><input className="price-input" type="number" placeholder="أعلى سعر" value={maxPrice} onChange={e=>setMaxPrice(e.target.value)}/><button className={offersOnly?'filter-active':'filter-chip'} onClick={()=>setOffersOnly(!offersOnly)}><Tag size={15}/> العروض فقط</button></div>
         {loading&&<p className="empty">جاري تحميل المنتجات...</p>}
@@ -186,7 +246,6 @@ export default function App() {
     </main>
     <footer><a className="brandmark" href="#"><span className="brand-circle">AS</span><span><b>أنس ستور</b><small>ANAS STORE</small></span></a><p>© {new Date().getFullYear()} أنس ستور. جميع الحقوق محفوظة.</p><span>الكحلي • الذهبي • الثقة</span></footer>
 
-    {showAccount&&<div className="modal-backdrop" onClick={()=>setShowAccount(false)}><div className="modal account-modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setShowAccount(false)}><X/></button><span className="eyebrow">حسابك في أنس ستور</span><h2>حسابي</h2>{session?.user?<><p className="account-email">{session.user.email || 'حساب Google'}</p><p className="account-status">حالة الدخول: مسجل الدخول</p><p className="account-status">نوع الحساب: {isAdmin?'إدارة المتجر':'عميل'}</p>{!isAdmin&&<p className="form-message">حسابك مسجل، لكن لم يتم منحه صلاحية إدارة المتجر بعد.</p>}<button className="gold-btn" onClick={()=>{setShowAccount(false);if(isAdmin)setShowAdmin(true)}}>{isAdmin?'فتح لوحة الإدارة':'تم'}</button><button className="logout-btn" onClick={async()=>{await logout();setShowAccount(false)}}>تسجيل الخروج</button></>:<><p>أنت مش مسجل الدخول حاليًا.</p><button className="gold-btn" onClick={()=>{setShowAccount(false);setShowLogin(true)}}>تسجيل الدخول</button></>}</div></div>}
     {showLogin&&<div className="modal-backdrop" onClick={()=>setShowLogin(false)}><div className="modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setShowLogin(false)}><X/></button><span className="eyebrow">منطقة الإدارة</span><h2>تسجيل دخول الإدارة</h2><form onSubmit={login}><input type="email" required placeholder="البريد الإلكتروني" value={email} onChange={e=>setEmail(e.target.value)}/><input type="password" required placeholder="كلمة المرور" value={password} onChange={e=>setPassword(e.target.value)}/><button className="gold-btn" type="submit">تسجيل الدخول</button></form><button type="button" className="google-login-btn" onClick={loginWithGoogle}><span className="google-g">G</span> تسجيل الدخول باستخدام Google</button>{authMessage&&<p className="form-message">{authMessage}</p>}</div></div>}
 
     {isAdmin&&<button className="admin-fab" onClick={()=>setShowAdmin(!showAdmin)}><LayoutDashboard size={18}/> لوحة الإدارة</button>}

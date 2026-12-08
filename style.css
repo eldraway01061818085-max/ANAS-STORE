@@ -78,3 +78,26 @@
 .order-item b,.order-total{color:#9a793c}
 .order-total{text-align:left;font-weight:900;margin-top:14px}
 @media(max-width:600px){.account-page-card,.order-card{padding:16px}.account-details-form{grid-template-columns:1fr}.account-details-form .gold-btn{grid-column:auto}.order-card-head{align-items:flex-start;flex-direction:column}}
+
+
+/* Standalone store administration dashboard */
+.admin-page{max-width:1120px;min-height:60vh}
+.admin-tabs{display:flex;gap:12px;flex-wrap:wrap;margin:20px 0 34px}
+.admin-tabs span{background:#f5f1e7;color:#80642f;border:1px solid #eadfc7;border-radius:30px;padding:9px 16px;font-weight:800;font-size:13px}
+.admin-orders-section,.admin-products-section{margin:34px 0}
+.admin-orders-section>h2,.admin-products-section>h2{color:#14263d;margin:0 0 18px}
+.admin-order-card{background:#fff;border:1px solid #e6e9ee;border-radius:14px;padding:20px;margin:14px 0;box-shadow:0 8px 25px #12243b08}
+.admin-order-top{display:flex;justify-content:space-between;align-items:center;gap:14px}
+.admin-order-top>div{display:grid;gap:5px}
+.admin-order-top small,.admin-inventory-item small{display:block;color:#858e9b;font-size:12px;margin-top:5px}
+.admin-order-top select{border:1px solid #ddd4c1;border-radius:8px;padding:9px;background:#fff;color:#27364b}
+.admin-order-card>p{color:#46546a;font-size:13px}
+.admin-order-card .text-link{display:inline-block;margin-top:14px;color:#8a6b30;font-weight:800}
+.admin-form-page{max-width:760px;background:#fff;border:1px solid #e6e9ee;border-radius:14px;padding:22px;margin:18px 0 30px}
+.admin-inventory-title{margin:30px 0 14px;color:#14263d}
+.admin-inventory-item{display:flex;justify-content:space-between;align-items:center;gap:15px;background:#fff;border:1px solid #e6e9ee;border-radius:12px;padding:14px 16px;margin:10px 0}
+.admin-inventory-item>div:first-child{min-width:0}
+.admin-inventory-item>div:last-child{display:flex;gap:8px;flex-wrap:wrap}
+.admin-inventory-item button{display:inline-flex;align-items:center;gap:6px;border:1px solid #d9dee6;background:#fff;color:#24364d;border-radius:8px;padding:9px 12px;cursor:pointer}
+.admin-inventory-item .danger-btn{background:#fff5f4;border-color:#f0cfca;color:#a33d32}
+@media(max-width:600px){.admin-order-card,.admin-form-page{padding:15px}.admin-order-top{align-items:flex-start;flex-direction:column}.admin-inventory-item{align-items:flex-start;flex-direction:column}.admin-inventory-item>div:last-child{width:100%}.admin-inventory-item button{flex:1;justify-content:center}}

@@ -14,7 +14,9 @@ export default function App() {
   const [minPrice,setMinPrice] = useState('')
   const [maxPrice,setMaxPrice] = useState('')
   const [offersOnly,setOffersOnly] = useState(false)
-  const [showAdmin,setShowAdmin] = useState(false)
+  const [adminProducts,setAdminProducts] = useState([])
+  const [adminOrders,setAdminOrders] = useState([])
+  const [adminLoading,setAdminLoading] = useState(false)
   const [session,setSession] = useState(null)
   const [profile,setProfile] = useState(null)
   const [showLogin,setShowLogin] = useState(false)
@@ -30,10 +32,10 @@ export default function App() {
   const [notice,setNotice] = useState('')
   const [uploadingImage,setUploadingImage] = useState(false)
   const [mobileMenu,setMobileMenu] = useState(false)
-  const [page,setPage] = useState(['#mobiles','#account'].includes(window.location.hash) ? window.location.hash.slice(1) : 'home')
+  const [page,setPage] = useState(['#mobiles','#account','#admin'].includes(window.location.hash) ? window.location.hash.slice(1) : 'home')
 
   useEffect(() => {
-    const syncPage = () => setPage(['#mobiles','#account'].includes(window.location.hash) ? window.location.hash.slice(1) : 'home')
+    const syncPage = () => setPage(['#mobiles','#account','#admin'].includes(window.location.hash) ? window.location.hash.slice(1) : 'home')
     window.addEventListener('hashchange', syncPage)
     return () => window.removeEventListener('hashchange', syncPage)
   }, [])
@@ -65,6 +67,19 @@ export default function App() {
   }, [session])
 
   const isAdmin = profile?.role === 'owner' || profile?.role === 'admin'
+
+  useEffect(() => {
+    if (page !== 'admin' || !isAdmin || !supabase) return
+    let alive = true
+    setAdminLoading(true)
+    Promise.all([supabase.from('products').select('*').order('created_at',{ascending:false}),supabase.from('orders').select('*').order('created_at',{ascending:false})]).then(([p,o]) => {
+      if (!alive) return
+      if (!p.error && p.data) setAdminProducts(p.data)
+      if (!o.error && o.data) setAdminOrders(o.data)
+      setAdminLoading(false)
+    })
+    return () => { alive = false }
+  }, [page,isAdmin])
 
   useEffect(() => {
     if (!session?.user || !supabase) { setOrders([]); return }
@@ -172,14 +187,25 @@ export default function App() {
     if (result.error) { setNotice(result.error.message); return }
     const {data} = await supabase.from('products').select('*').eq('active',true).order('created_at',{ascending:false})
     if (data) setProducts(data)
+    const {data:allProducts} = await supabase.from('products').select('*').order('created_at',{ascending:false})
+    if (allProducts) setAdminProducts(allProducts)
     setForm(emptyForm); setEditing(null); setNotice('تم حفظ المنتج.')
   }
 
   async function deleteProduct(id) {
-    if (!supabase || !isAdmin || !confirm('هل تريد إخفاء هذا المنتج من المتجر؟')) return
-    const {error} = await supabase.from('products').update({active:false}).eq('id',id)
-    if (error) { setNotice(error.message); return }
-    setProducts(p => p.filter(x => x.id !== id)); setNotice('تم إخفاء المنتج.')
+    if (!supabase || !isAdmin || !confirm('حذف المنتج نهائيًا؟ لا يمكن التراجع عن الحذف.')) return
+    const {error} = await supabase.from('products').delete().eq('id',id)
+    if (error) { setNotice('تعذر حذف المنتج: '+error.message); return }
+    setProducts(p => p.filter(x => x.id !== id)); setAdminProducts(p => p.filter(x => x.id !== id))
+    setNotice('تم حذف المنتج نهائيًا.')
+  }
+
+  async function updateOrderStatus(id,status) {
+    const {error} = await supabase.from('orders').update({status}).eq('id',id)
+    if (error) { setNotice('تعذر تحديث الطلب: '+error.message); return }
+    setAdminOrders(list=>list.map(order=>order.id===id?{...order,status}:order))
+    setOrders(list=>list.map(order=>order.id===id?{...order,status}:order))
+    setNotice('تم تحديث حالة الطلب.')
   }
 
   function startEdit(p) { setEditing(p.id); setForm({...p,old_price:p.old_price ?? ''}); window.scrollTo({top:0,behavior:'smooth'}) }
@@ -192,7 +218,7 @@ export default function App() {
       <nav className={mobileMenu?'nav open':'nav'}>
         <a href="#home" onClick={()=>setMobileMenu(false)}>الرئيسية</a><a href="#mobiles" onClick={()=>{setOffersOnly(false);setMobileMenu(false)}}>الموبايلات</a><a href="#mobiles" onClick={()=>{setOffersOnly(true);setMobileMenu(false)}}>أحدث العروض</a><a href="#account" onClick={()=>setMobileMenu(false)}>حسابي</a>
       </nav>
-      <div className="header-actions"><a className="outline-btn" href="#account">حسابي</a><button className="outline-btn" onClick={()=>setShowLogin(true)}><LogIn size={17}/> دخول الإدارة</button><a className="bag-btn" href="#mobiles"><ShoppingBag size={18}/><span>تصفح الأجهزة</span></a></div>
+      <div className="header-actions"><a className="outline-btn" href="#account">حسابي</a>{isAdmin?<a className="outline-btn" href="#admin"><LayoutDashboard size={17}/> لوحة الإدارة</a>:<button className="outline-btn" onClick={()=>setShowLogin(true)}><LogIn size={17}/> دخول الإدارة</button>}<a className="bag-btn" href="#mobiles"><ShoppingBag size={18}/><span>تصفح الأجهزة</span></a></div>
     </header>
 
     <main>
@@ -221,7 +247,7 @@ export default function App() {
               <button className="gold-btn" type="submit">حفظ البيانات</button>
             </form>
             <p className="account-status">نوع الحساب: {isAdmin?'مالك المتجر':'عميل'}</p>
-            {isAdmin&&<button className="outline-btn" onClick={()=>setShowAdmin(true)}>فتح لوحة الإدارة</button>}
+            {isAdmin&&<a className="outline-btn" href="#admin">فتح لوحة الإدارة</a>}
           </div>
           <div className="account-orders"><div className="section-head"><h2>طلباتي</h2><span className="count">{orders.length} طلب</span></div>
             {ordersLoading?<p className="empty">جاري تحميل طلباتك...</p>:orders.length===0?<div className="account-page-card"><p>لسه معندكش طلبات. لما تطلب جهاز هتلاقيه هنا.</p><a className="gold-btn" href="#mobiles">تصفح الموبايلات</a></div>:orders.map(order=><article className="order-card" key={order.id}>
@@ -235,10 +261,33 @@ export default function App() {
         </>}
       </section>}
 
+      {page === 'admin' && null}
+      {page === 'admin' && <section className="section admin-page">
+        {!isAdmin ? <div className="account-page-card"><h2>الدخول للإدارة غير متاح</h2><p>سجّل الدخول بحساب مالك المتجر.</p><button className="gold-btn" onClick={()=>setShowLogin(true)}>تسجيل الدخول</button></div> : <>
+          <div className="section-head"><div><span className="eyebrow">إدارة المتجر</span><h2>لوحة الإدارة</h2></div><a className="text-link" href="#home">العودة للمتجر ←</a></div>
+          <div className="admin-tabs"><span>{adminOrders.length} طلب</span><span>{adminProducts.length} منتج</span></div>
+          <div className="admin-orders-section"><h2>طلبات الموبايلات</h2>
+            {adminLoading?<p className="empty">جاري تحميل البيانات...</p>:adminOrders.length===0?<div className="account-page-card">لا توجد طلبات حتى الآن. الطلب الجديد سيظهر هنا بعد ضغط العميل على زر الطلب عبر واتساب.</div>:adminOrders.map(order=><article className="admin-order-card" key={order.id}>
+              <div className="admin-order-top"><div><b>طلب #{order.id.slice(0,8).toUpperCase()}</b><small>{new Date(order.created_at).toLocaleString('ar-EG')}</small></div><select value={order.status} onChange={e=>updateOrderStatus(order.id,e.target.value)}><option>قيد المراجعة</option><option>تم التأكيد</option><option>تم الشحن</option><option>تم التسليم</option><option>ملغي</option></select></div>
+              <p><b>العميل:</b> {order.customer_name} · {order.customer_phone||'بدون رقم هاتف'}</p>
+              {(order.items||[]).map((item,i)=><div className="order-item" key={i}><span>{item.name} · {item.storage} · {item.condition}</span><b>{money(item.price)}</b></div>)}
+              <div className="order-total">الإجمالي: {money(order.total)}</div>
+              <a className="text-link" href={whatsappNumber ? 'https://wa.me/'+whatsappNumber+'?text='+encodeURIComponent('بخصوص طلب '+order.id.slice(0,8)+' من '+order.customer_name) : '#'} target="_blank" rel="noreferrer">فتح واتساب للتواصل مع العميل</a>
+            </article>)}
+          </div>
+          <div className="admin-products-section"><h2>إضافة منتج وإدارة المنتجات</h2>
+            <form onSubmit={saveProduct} className="admin-form admin-form-page"><h3>{editing?'تعديل منتج':'إضافة منتج جديد'}</h3><input required placeholder="اسم الجهاز" value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/><div className="two-col"><select value={form.brand} onChange={e=>setForm({...form,brand:e.target.value})}><option>Apple</option><option>Samsung</option><option>Xiaomi</option><option>OPPO</option><option>Realme</option><option>Huawei</option></select><input placeholder="المساحة" value={form.storage} onChange={e=>setForm({...form,storage:e.target.value})}/></div><div className="two-col"><select value={form.condition} onChange={e=>setForm({...form,condition:e.target.value})}><option>مستعمل</option><option>كسر زيرو</option></select><select value={form.grade} onChange={e=>setForm({...form,grade:e.target.value})}><option>ممتاز</option><option>جيد جدًا</option><option>جيد</option></select></div><div className="two-col"><input required type="number" placeholder="السعر" value={form.price} onChange={e=>setForm({...form,price:e.target.value})}/><input type="number" placeholder="السعر قبل الخصم (اختياري)" value={form.old_price} onChange={e=>setForm({...form,old_price:e.target.value})}/></div><label className="image-upload-field"><span>صورة المنتج من الهاتف</span><input type="file" accept="image/*" disabled={uploadingImage} onChange={e=>{const file=e.target.files?.[0]; if(file) uploadProductImage(file); e.target.value=''}}/>{uploadingImage&&<small>جاري رفع الصورة...</small>}{form.image&&<div className="image-preview"><img src={form.image} alt="معاينة صورة المنتج"/><button type="button" className="cancel-btn" onClick={()=>setForm({...form,image:''})}>إزالة الصورة</button></div>}</label><input type="number" min="0" placeholder="الكمية" value={form.quantity} onChange={e=>setForm({...form,quantity:e.target.value})}/><textarea placeholder="وصف ومواصفات الجهاز" value={form.description} onChange={e=>setForm({...form,description:e.target.value})}/><label className="check"><input type="checkbox" checked={form.is_offer} onChange={e=>setForm({...form,is_offer:e.target.checked})}/> أضف إلى أحدث العروض</label><button className="gold-btn" type="submit"><Plus size={17}/> حفظ المنتج</button>{editing&&<button type="button" className="cancel-btn" onClick={()=>{setEditing(null);setForm(emptyForm)}}>إلغاء التعديل</button>}</form>
+            <h3 className="admin-inventory-title">كل المنتجات بما فيها المنتجات غير المعروضة</h3>
+            {adminProducts.map(p=><article className="admin-inventory-item" key={p.id}><div><b>{p.name}</b><small>{p.brand} · {p.storage} · {money(p.price)} · {p.active?'ظاهر في المتجر':'غير معروض'}</small></div><div><button onClick={()=>startEdit(p)}><Pencil size={15}/> تعديل</button><button className="danger-btn" onClick={()=>deleteProduct(p.id)}><Trash2 size={15}/> حذف نهائي</button></div></article>)}
+          </div>
+          <button className="logout-btn" onClick={logout}><LogOut size={16}/> تسجيل الخروج</button>
+        </>}
+      </section>}
+
       {page === 'mobiles' && <section className="section products-section mobiles-page" id="products"><div className="section-head"><div><span className="eyebrow">صفحة الأجهزة</span><h2>كل <em>الموبايلات</em></h2></div><span className="count">{filtered.length} جهاز</span></div><a className="text-link mobiles-back" href="#home">← العودة للرئيسية</a>
         <div className="filters"><label className="searchbox"><Search size={19}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="ابحث عن اسم الجهاز أو الماركة..."/></label><label className="filter-select"><SlidersHorizontal size={17}/><select value={brand} onChange={e=>setBrand(e.target.value)}><option>الكل</option><option>Apple</option><option>Samsung</option><option>Xiaomi</option><option>OPPO</option><option>Realme</option><option>Huawei</option></select></label><label className="filter-select"><select value={condition} onChange={e=>setCondition(e.target.value)}><option>الكل</option><option>مستعمل</option><option>كسر زيرو</option></select></label><input className="price-input" type="number" placeholder="أقل سعر" value={minPrice} onChange={e=>setMinPrice(e.target.value)}/><input className="price-input" type="number" placeholder="أعلى سعر" value={maxPrice} onChange={e=>setMaxPrice(e.target.value)}/><button className={offersOnly?'filter-active':'filter-chip'} onClick={()=>setOffersOnly(!offersOnly)}><Tag size={15}/> العروض فقط</button></div>
         {loading&&<p className="empty">جاري تحميل المنتجات...</p>}
-        <div className="product-grid">{filtered.map(p=><article className="product-card" key={p.id}><div className="product-image">{p.image?<img src={p.image} alt={p.name}/>:<div className="no-image"><Smartphone size={48}/></div>}{p.is_offer&&<span className="sale-badge">عرض</span>}{p.quantity<=0&&<span className="sold-badge">تم البيع</span>}</div><div className="product-info"><div className="product-meta"><span>{p.brand}</span><span>{p.condition}</span></div><h3>{p.name}</h3><p>{p.storage} • {p.grade}</p><div className="price-row"><b>{money(p.price)}</b>{p.old_price&&<del>{money(p.old_price)}</del>}</div><button className="buy-btn" disabled={p.quantity<=0} onClick={()=>orderOnWhatsApp(p)}><MessageCircle size={17}/>{p.quantity<=0?'غير متاح حاليًا':'استفسر واطلب على واتساب'}</button>{isAdmin&&<div className="admin-product-actions"><button onClick={()=>startEdit(p)}><Pencil size={15}/> تعديل</button><button onClick={()=>deleteProduct(p.id)}><Trash2 size={15}/> إخفاء</button></div>}</div></article>)}</div>
+        <div className="product-grid">{filtered.map(p=><article className="product-card" key={p.id}><div className="product-image">{p.image?<img src={p.image} alt={p.name}/>:<div className="no-image"><Smartphone size={48}/></div>}{p.is_offer&&<span className="sale-badge">عرض</span>}{p.quantity<=0&&<span className="sold-badge">تم البيع</span>}</div><div className="product-info"><div className="product-meta"><span>{p.brand}</span><span>{p.condition}</span></div><h3>{p.name}</h3><p>{p.storage} • {p.grade}</p><div className="price-row"><b>{money(p.price)}</b>{p.old_price&&<del>{money(p.old_price)}</del>}</div><button className="buy-btn" disabled={p.quantity<=0} onClick={()=>orderOnWhatsApp(p)}><MessageCircle size={17}/>{p.quantity<=0?'غير متاح حاليًا':'استفسر واطلب على واتساب'}</button>{isAdmin&&<div className="admin-product-actions"><button onClick={()=>startEdit(p)}><Pencil size={15}/> تعديل</button><button onClick={()=>deleteProduct(p.id)}><Trash2 size={15}/> حذف</button></div>}</div></article>)}</div>
         {!loading&&filtered.length===0&&<div className="empty">مفيش أجهزة مطابقة للبحث حاليًا.</div>}
       </section>}
 
@@ -248,8 +297,6 @@ export default function App() {
 
     {showLogin&&<div className="modal-backdrop" onClick={()=>setShowLogin(false)}><div className="modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setShowLogin(false)}><X/></button><span className="eyebrow">منطقة الإدارة</span><h2>تسجيل دخول الإدارة</h2><form onSubmit={login}><input type="email" required placeholder="البريد الإلكتروني" value={email} onChange={e=>setEmail(e.target.value)}/><input type="password" required placeholder="كلمة المرور" value={password} onChange={e=>setPassword(e.target.value)}/><button className="gold-btn" type="submit">تسجيل الدخول</button></form><button type="button" className="google-login-btn" onClick={loginWithGoogle}><span className="google-g">G</span> تسجيل الدخول باستخدام Google</button>{authMessage&&<p className="form-message">{authMessage}</p>}</div></div>}
 
-    {isAdmin&&<button className="admin-fab" onClick={()=>setShowAdmin(!showAdmin)}><LayoutDashboard size={18}/> لوحة الإدارة</button>}
-    {showAdmin&&isAdmin&&<div className="admin-panel"><div className="admin-head"><h2>إدارة المنتجات</h2><button onClick={()=>setShowAdmin(false)}><X/></button></div><form onSubmit={saveProduct} className="admin-form"><h3>{editing?'تعديل منتج':'إضافة منتج جديد'}</h3><input required placeholder="اسم الجهاز" value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/><div className="two-col"><select value={form.brand} onChange={e=>setForm({...form,brand:e.target.value})}><option>Apple</option><option>Samsung</option><option>Xiaomi</option><option>OPPO</option><option>Realme</option><option>Huawei</option></select><input placeholder="المساحة" value={form.storage} onChange={e=>setForm({...form,storage:e.target.value})}/></div><div className="two-col"><select value={form.condition} onChange={e=>setForm({...form,condition:e.target.value})}><option>مستعمل</option><option>كسر زيرو</option></select><select value={form.grade} onChange={e=>setForm({...form,grade:e.target.value})}><option>ممتاز</option><option>جيد جدًا</option><option>جيد</option></select></div><div className="two-col"><input required type="number" placeholder="السعر" value={form.price} onChange={e=>setForm({...form,price:e.target.value})}/><input type="number" placeholder="السعر قبل الخصم (اختياري)" value={form.old_price} onChange={e=>setForm({...form,old_price:e.target.value})}/></div><label className="image-upload-field"><span>صورة المنتج من الهاتف</span><input type="file" accept="image/*" disabled={uploadingImage} onChange={e=>{const file=e.target.files?.[0]; if(file) uploadProductImage(file); e.target.value=''}}/>{uploadingImage&&<small>جاري رفع الصورة...</small>}{form.image&&<div className="image-preview"><img src={form.image} alt="معاينة صورة المنتج"/><button type="button" className="cancel-btn" onClick={()=>setForm({...form,image:''})}>إزالة الصورة</button></div>}</label><input type="number" min="0" placeholder="الكمية" value={form.quantity} onChange={e=>setForm({...form,quantity:e.target.value})}/><textarea placeholder="وصف ومواصفات الجهاز" value={form.description} onChange={e=>setForm({...form,description:e.target.value})}/><label className="check"><input type="checkbox" checked={form.is_offer} onChange={e=>setForm({...form,is_offer:e.target.checked})}/> أضف إلى أحدث العروض</label><button className="gold-btn" type="submit"><Plus size={17}/> حفظ المنتج</button>{editing&&<button type="button" className="cancel-btn" onClick={()=>{setEditing(null);setForm(emptyForm)}}>إلغاء التعديل</button>}</form><button className="logout-btn" onClick={logout}><LogOut size={16}/> تسجيل الخروج</button></div>}
     {notice&&<button className="toast" onClick={()=>setNotice('')}>{notice} <X size={15}/></button>}
   </div>
 }

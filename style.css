@@ -142,3 +142,8 @@
   .price-row del{font-size:10px}
   .buy-btn{font-size:10px;padding:10px 5px}
 }
+
+
+/* Hero banner uses the supplied photo as the full background, without artwork */
+.hero{grid-template-columns:1fr}
+.hero-copy{position:relative;z-index:1;max-width:760px}

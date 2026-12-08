@@ -111,20 +111,34 @@
 .brand-logo{width:54px;height:54px;object-fit:contain;border-radius:50%;display:block;background:#fff;box-shadow:0 0 0 1px #d9bd78}.brand-circle{display:none}
 @media(max-width:800px){.brand-logo{width:42px;height:42px}}
 
-/* Bright, fully visible supplied hero image on desktop and mobile */
+/* Hero image fills the whole banner as a real background */
 .hero{
   background-color:#10243c;
-  background-image:linear-gradient(90deg,rgba(5,18,35,.24),rgba(5,18,35,.10)),url('/IMG-20261208-WA0012.jpg');
-  background-size:contain;
+  background-image:linear-gradient(90deg,rgba(5,18,35,.18),rgba(5,18,35,.08)),url('/IMG-20261208-WA0012.jpg');
+  background-size:cover;
   background-position:center;
   background-repeat:no-repeat;
-  text-shadow:0 1px 3px rgba(0,0,0,.45);
+  text-shadow:0 1px 3px rgba(0,0,0,.55);
 }
 @media(max-width:800px){
   .hero{
-    background-image:linear-gradient(180deg,rgba(5,18,35,.22),rgba(5,18,35,.12)),url('/IMG-20261208-WA0012.jpg');
-    background-size:contain;
+    background-image:linear-gradient(180deg,rgba(5,18,35,.20),rgba(5,18,35,.08)),url('/IMG-20261208-WA0012.jpg');
+    background-size:cover;
     background-position:center;
     background-repeat:no-repeat;
   }
+}
+
+/* Keep phone product cards side-by-side on narrow mobile screens */
+@media(max-width:420px){
+  .product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .product-image{height:145px}
+  .product-info{padding:10px}
+  .product-info h3{font-size:13px;line-height:1.5}
+  .product-info>p{font-size:10px}
+  .product-meta{font-size:9px}
+  .price-row{gap:5px;flex-wrap:wrap}
+  .price-row b{font-size:13px}
+  .price-row del{font-size:10px}
+  .buy-btn{font-size:10px;padding:10px 5px}
 }

@@ -236,7 +236,7 @@ export default function App() {
       {page === 'home' && <>
       <section className="hero" id="home">
         <div className="hero-copy"><span className="eyebrow"><span className="gold-dot"/> اختيارك المضمون يبدأ من هنا</span><h1>موبايلك الجديد<br/><em>بسعر يستاهل</em></h1><p>اكتشف مجموعة مختارة من الموبايلات المستعملة وكسر الزيرو، وشوف أحدث العروض المتاحة من أنس ستور.</p><div className="hero-actions"><a className="gold-btn" href="#mobiles">اكتشف الأجهزة <span>←</span></a><a className="text-link" href="#offers">شاهد أحدث العروض</a></div><div className="trust-row"><span><ShieldCheck size={17}/> تفاصيل واضحة</span><span><MessageCircle size={17}/> تأكيد الطلب على واتساب</span></div></div>
-        <div className="hero-art"><div className="halo"/><div className="hero-phone"><div className="phone-camera"/><div className="phone-screen"><span>AS</span><small>ANAS STORE</small></div></div><div className="float-card"><Tag size={17}/><span>عروض مميزة</span></div><div className="hero-caption">QUALITY • VALUE • TRUST</div></div>
+
       </section>
 
       <section className="benefits"><div><ShieldCheck/><span><b>اختيارات واضحة</b><small>شوف حالة كل جهاز</small></span></div><div><Smartphone/><span><b>أجهزة متنوعة</b><small>ماركات ومساحات مختلفة</small></span></div><div><MessageCircle/><span><b>تواصل مباشر</b><small>اتفق على التفاصيل عبر واتساب</small></span></div></section>
